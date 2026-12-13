@@ -6,6 +6,14 @@
 
 #
 
+## [v.3.26.1213.0]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612130-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612130-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612130-NasDHSolutions.json)</sup></sup></sub>
+- ✨: Đóng gói bản cập nhật tích hợp chữ ký số Viettel MySign (`loai = 1`) và hỗ trợ chạy song song đa nhà cung cấp (SoftDream `loai = 0` + Viettel MySign `loai = 1`) cho phân hệ Xét nghiệm (`Laboratory`, tích hợp `DH.ChuKySo v.24.26.1213.0` & `XtraRPT v.3.26.1213.0`).
+- 🐛: Nâng timeout ký số lên `120s` và vẽ khung chữ ký Viettel 1:1 theo khung `XRLabel` `<<SIGN>>` trên phiếu kết quả xét nghiệm (không ảnh hưởng layout SoftDream cũ).
+- ☑: [hdhiswork/YEUCAU#1104](https://i.dh-his.com/hdhiswork/YEUCAU/issues/1104#issuecomment-60095 (hdhiswork/YEUCAU#1104)) | [PR C# #525](https://i.dh-his.com/code-dh-hospital/dh-hos-code-only/pulls/525) | [PR NodeJS #10](https://i.dh-his.com/code-dh-hospital/dh-javascript-sources/pulls/10)
+- 📗: Không thay đổi cấu trúc CSDL; dùng chung `cks.url` và `current.dmcts` (`loai = 0` SoftDream, `loai = 1` Viettel MySign).
+- 📕: Ký số Phiếu kết quả xét nghiệm qua `XFrmPdfSignVerification` với tài khoản Viettel MySign đã bật "Lưu phiên ký tự động".
+  ![Ký số Phiếu KQXN thật bằng Viettel MySign trên XFrmPdfSignVerification](https://nnotmymmhysawugaoegv.supabase.co/storage/v1/object/public/image-debug/issues/issue-1104/debug-image-his-xfrmpdfsign-phieuthathis-viettel-live.png)
+
 ## [v.3.26.1125.0]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32611250-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32611250-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32611250-NasDHSolutions.json)</sup></sup></sub>
 - 🐛: Bổ sung ánh xạ phieutruyenmau.ngay_xn vào mục "Hồi ... giờ ... ngày ... tháng ... năm ..." trên phiếu truyền máu khi xem/in từ FrmKetQuaTruyenMau.
 - ☑: [hdhiswork/YEUCAU#1017](https://i.dh-his.com/hdhiswork/YEUCAU/issues/1017)
