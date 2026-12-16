@@ -6,6 +6,14 @@
 
 #
 
+## [v.3.26.1216.0]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612160-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612160-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612160-NasDHSolutions.json)</sup></sup></sub>
+- ✨: Đóng gói bản cập nhật phân hệ Xét nghiệm (`Laboratory.exe`) tích hợp `OTH.Entity v.1.26.1216.0`, `OTH.Adapter v.1.26.1216.0`, `OTH.XForms v.1.26.1216.0`, `XtraRPT v.3.26.1216.0` và `Utilities.Executable v.1.26.1216.0`: chuẩn hóa nhãn menu `"Ký số SoftDream"` → `"In - Ký số"` trên `FrmXetNghiem` và đồng bộ nền tảng In & Ký số Hợp nhất.
+- 🐛: Khắc phục sót nhãn nhà cung cấp cũ trên menu nút ký số `FrmXetNghiem`.
+- ☑: https://i.dh-his.com/hdhiswork/YEUCAU/issues/1122
+- ☑: https://i.dh-his.com/hdhiswork/TOLAPTRINH/issues/194
+- 📗: Zero-DDL 100% (không thay đổi cấu trúc CSDL).
+- 📕: Thực hiện theo mô tả [NỀN TẢNG NÚT IN & KÝ SỐ HỢP NHẤT (ZERO-DDL) VÀ CHUẨN HÓA PHIẾU KẾT QUẢ CHỨC NĂNG HÔ HẤP TỰ THIẾT KẾ](https://github.com/dhhiswork/Mo-ta-he-thong/blob/main/Chu-ky-so/Mo-ta-tolaptrinh-194-nen-tang-in-kyso-hop-nhat.md).
+
 ## [v.3.26.1213.1]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612131-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612131-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612131-NasDHSolutions.json)</sup></sup></sub>
 - ✨: Đóng gói bản cập nhật tích hợp `DH.ChuKySo v.24.26.1213.1` & `XtraRPT v.3.26.1213.1` cho phân hệ Xét nghiệm (`Laboratory`), hỗ trợ ký số song song SoftDream (`loai = 0`) và Viettel MySign (`loai = 1`) với khung chữ ký 1:1 theo `XRLabel <<SIGN>>` (timeout `120s`).
 - 🐛: Khắc phục lỗi hardcode `["loai"] = 0` trong luồng QT10 `kyTheoQuyTrinh` trên `XtraRPT` (đọc động `loai` từ `current.dmcts`), chuyển `MessageBox.Show` sang `XMsgBox` trên `DH.ChuKySo`, và đồng bộ bản vá `TOLAPTRINH#177` chống `read ECONNRESET` trên dịch vụ ký số.
