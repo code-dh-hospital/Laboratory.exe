@@ -6,6 +6,13 @@
 
 #
 
+## [v.3.26.1217.1]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612171-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612171-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612171-NasDHSolutions.json)</sup></sup></sub>
+- ✨: Đồng bộ phát hành kèm thư viện `DH.ChuKySo.v.24.26.1217.2` và `XtraRPT.v.3.26.1217.2` (chặn cứng trùng CTS ký XML BHXH `xml = 1`, bổ sung `ORDER BY` xác định, và thông báo tường minh khi ký PDF với tài khoản gắn cờ `xml = 1`).
+- 🐛: Đóng gói lại bản phát hành đồng bộ bản vá hậu kiểm toán `TOLAPTRINH#201#issuecomment-64681`.
+- ☑: https://i.dh-his.com/hdhiswork/TOLAPTRINH/issues/201#issuecomment-64681 (hdhiswork/TOLAPTRINH#201)
+- 📗: Zero-DDL.
+- 📕: Tài liệu mô tả chi tiết: https://github.com/dhhiswork/Mo-ta-he-thong/blob/main/Chu-ky-so/Mo-ta-tolaptrinh-201-chan-trung-cts-xml-va-cboloai.md
+
 ## [v.3.26.1217.0]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612170-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612170-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612170-NasDHSolutions.json)</sup></sup></sub>
 - ✨: Dồn nhật ký **Đợt 2 (`TOLAPTRINH#205` — A8, A9, A12)** cho phân hệ Xét nghiệm (`DH.Laboratory.exe`, phụ thuộc `DH.XML4750`, `DH.ReportCLS`, `Utilities.Executable`): nâng cấp lấy mẫu (`FrmDanhSach`) đếm lùi RAM `0 query/s` tự lấy mẫu **0-click**, và lưu kết quả (`FrmXetNghiem`, `FrmDOM`, `FrmSinhThiet`, `FrmXetNghiemUngThuTeBaoTuCung`) gom `MAX(MocHopLeTiepTheo)` nhiều dịch vụ XN vào **1 popup duy nhất** với chế độ 1-click giờ cố định.
 - 🐛: Triệt tiêu N+1 SQL trong vòng lặp `foreach` của `FrmXetNghiem` (chỉ 5 truy vấn cho 3 dịch vụ XN khi kiểm tra lưu).
