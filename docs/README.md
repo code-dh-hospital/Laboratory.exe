@@ -6,6 +6,15 @@
 
 #
 
+## [v.3.26.1222.0]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612220-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612220-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612220-NasDHSolutions.json)</sup></sup></sub>
+- ✨: Đóng gói bản cập nhật phân hệ Xét nghiệm (`DH.Laboratory.exe`) đồng bộ `Utilities.v.1.26.1222.0`, `Utilities.Executable.v.1.26.1222.1`, `XtraRPT`, `DH.XML4750`, `OTH.Entity`, `HosPre.DataAccess`, `Hospital`: hoàn thiện ký số XtraReport XN TT32/ngoài TT32 & Sinh thiết (`ST_LAYMAU` `25/BV-02`, `ST_KQ`), đồng bộ Menu `#194` & `AutoSignOnSave` cho `FrmXetNghiem` và `FrmSinhThiet`.
+- 🐛: Sửa lỗi `dmcls.chidinh IS NULL`, sửa phân nhánh `loaixn == "VS1"` / `NT/ND/CM/MD/ST` / XN chung, sửa `ResolveSinhThietManv` quy đổi `manv` cho ký số Sinh thiết, và sửa lỗi `FrmSinhThiet` tự đóng sau `btnLuu` khi `AutoSignOnSave = false`. **Ghi chú 3 mẫu TT32 chưa bổ sung:** `18/BV-02`, `20/BV-02`, `26/BV-02`.
+- ☑: https://i.dh-his.com/hdhiswork/TOLAPTRINH/issues/210
+- ☑: https://i.dh-his.com/hdhiswork/TOLAPTRINH/issues/194
+- ☑: https://i.dh-his.com/hdhiswork/TOLAPTRINH/issues/206
+- 📗: Zero-DDL 100% (`current.coderun` `print_sign_unified_option`, `current.uuid_state`).
+- 📕: Đối soát E2E Web EMR `/kho` (`23/23` phiếu CLS, gồm 13 XN + 2 Sinh thiết `emr_phieu` `#268/#269` & `emr_trinhky` `#422/#423`): ![e2e-kho-sinhthiet](https://lqqnqxgltxypjldfawom.supabase.co/storage/v1/object/public/HIS_BUCKET/bridge-debug/202612220152-final_step_397.png)
+
 ## [v.3.26.1218.0]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612180-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612180-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612180-NasDHSolutions.json)</sup></sup></sub>
 - ✨: Đồng bộ phát hành kèm thư viện `DH.ChuKySo.v.24.26.1218.0` (hỗ trợ Viettel MySign theo đơn vị `#64647`, mở đồng bộ ký PDF cho VNPT SmartCA `loai = 3`, cache CTS tổ chức XML4750).
 - 🐛: Đóng gói lại bản phát hành đồng bộ bản cập nhật `YEUCAU#1111#64746`.
