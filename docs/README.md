@@ -6,6 +6,57 @@
 
 #
 
+## [v.3.26.1230.1]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612301-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612301-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612301-NasDHSolutions.json)</sup></sup></sub>
+
+### Phần 1 — Hỗ trợ triển khai & hướng dẫn khách hàng
+
+- **Vị trí trên phần mềm (UI HIS):**
+  - **Khám bệnh / Bệnh án ngoại trú (Hồ sơ EMR):** `Prescription.exe` → **Khám bệnh** (`FrmKhamBenh`) → Tab **Bệnh án ngày (Hồ sơ EMR)** → `Chung (20)` → **Phiếu khám bệnh vào viện** (`Prescription_BANTChung`) → Tab **Trang in / Ký số** (và toàn bộ các phân hệ in/ký số dùng chung thư viện lõi `XtraRPT.dll`: `HospitalPrinter.exe`, `Treatment.exe`, `Diagnose.exe`, `DH.Laboratory.exe`).
+- **Mục đích nghiệp vụ:**
+  1. **Hết báo động giả xung đột mẫu đa vai trò (`<<SIGN:1:044>>`):** Khi mẫu in hợp lệ có sẵn ô ký phục vụ người ký hiện tại (khớp trực tiếp `manv` hoặc ô động `[Parameters.*]` / `[Field]` / `DataBindings` hoặc ô tĩnh `<<SIGN>>` / `<<SIGN:n>>`), hệ thống không còn báo xung đột giả với các ô cố định vai trò khác (như ô Giám đốc `<<SIGN:1:044>>` đặt cạnh ô động Bác sĩ `<<SIGN:1:[Parameters.manv_bacsi]>>`). Vẫn bảo toàn 100% cảnh báo thật (`TOLAPTRINH#244`) khi mẫu *chỉ* có marker hardcode khác người ký, và giữ nguyên chốt chặn cứng marker đánh giá rỗng `<<SIGN:n:>>` (`PR #901`).
+  2. **Ẩn modal cảnh báo khi mới mở tab xem trước nhúng:** Không bật hộp thoại cảnh báo chặn ngang lúc người dùng mới chuyển tab **Trang in / Ký số** (`EmbeddedMode`); chỉ kiểm tra và cảnh báo xung đột thật đúng thời điểm người dùng bấm **Ký số** (chống lặp 2 lần ở chế độ non-embedded, không chặn cứng luồng ký 3 tầng DH-EMR).
+  3. **Hiển thị sắc nét `[‹‹SIGN:1:044››]` trên hộp thoại cảnh báo:** Chuẩn hóa chuỗi hiển thị bằng `EscapeXMsgBoxText` tương thích DevExpress v17.1 `XFrmMsgBox` (`AllowHtmlString=true`, `UseMnemonic=true`), hết lỗi hiện `[lt;lt;SIGN:1:044gt;gt;]`.
+- **Yêu cầu CSDL & mẫu in:** **`Zero-DDL 100%`** (tương thích PostgreSQL `9.4+`, không thêm/sửa bảng, cột, index hay hàm SQL) · **`0%` sửa `.repx`**.
+- **Lưu ý triển khai cho đơn vị `77154`:** Đơn vị xác nhận lại nghiệp vụ mẫu **Phiếu khám bệnh vào viện** (`Prescription_BANTChung`) có cần Giám đốc (`044`) ký cùng Bác sĩ không và kiểm tra tham số **`EMR_KY_THEO_QUY_TRINH`** trên dịch vụ ký số (khi đặt `false`, dịch vụ ký số tự ký cả CTS Giám đốc `044` nếu cả 2 tài khoản đều có CTS hoạt động).
+- **Bảng phiên bản tương thích (DAG 6 repo):**
+  | Tầng | Module | Phiên bản |
+  | :---: | :--- | :--- |
+  | DLL | `XtraRPT.dll` | `3.26.1230.3` |
+  | EXE | `Prescription.exe` (`Prescription`) | `3.26.1230.8` |
+  | EXE | `HospitalPrinter.exe` (`Printer`) | `3.26.1230.7` |
+  | EXE | `Treatment.exe` (`Treatment`) | `4.26.1230.7` |
+  | EXE | `Diagnose.exe` (`Diagnose`) | `3.26.1230.4` |
+  | EXE | `DH.Laboratory.exe` (`Laboratory`) | `3.26.1230.1` |
+- **Tài liệu hướng dẫn:** https://i.dh-his.com/dh-assets/dh-huong-dan
+
+---
+
+### Phần 2 — Chi tiết thay đổi
+
+- ✨: Nâng cấp `PrintSignSignerResolver.FindConflictingHardcodedSignMarkers` (`XtraRPT/PrintSign/PrintSignSignerResolver.cs`) hỗ trợ quét đủ `XRLabel` / `XRTableCell` / `XRSubreport` (bỏ qua control ẩn tĩnh `Visible=false`), `DataBindings` / `ExpressionBindings`, phân tích chuẩn `:Chức danh`, unwrap `{{manv}}`, bỏ qua `<<SIGN:QR>>` và không để marker rỗng `<<SIGN:1:>>` che lấp xung đột thật; bổ sung overload `(XtraReport, IEnumerable<string>)` & `BuildHardcodedConflictWarningMessage` (giữ nguyên chữ ký public `(XtraReport, string)` tương thích ngược ABI 100%).
+- 🐛: Điều chỉnh `Xtra._ShowPdfSignVerificationForm` (`XtraRPT/ClsXtraRPT.SignVerification.cs`) không bật modal `XMsgBox.Warn` khi nạp xem trước nhúng (`option.EmbeddedMode` / `IsPreviewTabSwitch`), chuyển kiểm tra xung đột thật sang thời điểm bấm **Ký số** (`thucHienKySoAction` / trước `CallSignAPI`) với cờ `hasWarnedHardcodedConflict` chống lặp 2 lần, chuẩn hóa `taikhoan → manv` cho `dicSignManv` qua `GetManvByTaikhoanlv`, và chọn top-level owner form an toàn cho form nhúng.
+- 🐛: Chuẩn hóa escape chuỗi cảnh báo trên `XFrmMsgBox` bằng `EscapeXMsgBoxText` (`<` → `‹`, `>` → `›`, `&` → `&&`) tại `BuildHardcodedConflictWarningMessage` và 3 vị trí chặn marker rỗng trong `XtraRPT/ClsXtraRPT.chukyso.cs` giúp hiển thị sắc nét `[‹‹SIGN:1:044››]` trên DevExpress v17.1.
+- ☑: https://i.dh-his.com/hdhiswork/TOLAPTRINH/issues/312
+- ☑: https://i.dh-his.com/code-dh-hospital/dh-hos-code-only/pulls/911
+- 📗: Zero-DDL 100% (PostgreSQL `9.4+`) · `0%` sửa `.repx` · bảo toàn kiến trúc 3 tầng DH-EMR (không ghi đè `vt.MaNv`, không chặn cứng cục bộ sau khi đóng cảnh báo).
+- 📕: Kiểm thử Release DLL `10/10 PASS` + E2E WinForms thực địa `0% PII` (4 ảnh S3 `HTTP 200`):
+
+![Mẫu thật 77154 — Chuyển tab Trang in / Ký số (0 popup cảnh báo giả)](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/item-387-xtrarpt-sign-conflict/202612301228-1521_item387_e2e_a_preview_0popup_v2.png)
+
+![Mẫu thật 77154 — Bấm Ký số (0 popup xung đột giả, đi thẳng CallSignAPI)](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/item-387-xtrarpt-sign-conflict/202612301228-1522_item387_e2e_a_click_kyso_no_conflict.png)
+
+![Giả lập TOLAPTRINH#244 (chỉ 1 ô hardcode 044) — Tab Trang in / Ký số (0 modal lúc xem trước)](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/item-387-xtrarpt-sign-conflict/202612301228-1523_item387_e2e_b_preview_0popup_clean.png)
+
+![Giả lập TOLAPTRINH#244 — Bấm Ký số (hiển thị sắc nét cảnh báo [‹‹SIGN:1:044››])](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/item-387-xtrarpt-sign-conflict/202612301247-item387_e2e_b2_clean.png)
+
+<div align="center">
+
+# Nhật ký thay đổi</div>
+
+<div align="center" style="font-size:xx-small">(✨: Tính năng, chức năng mới. 🐛: Chỉnh lỗi. ☑: Giải quyết công việc, issue) </div>
+
+#
+
 ## [v.3.26.1230.0]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612300-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612300-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612300-NasDHSolutions.json)</sup></sup></sub>
 
 ### Phần 1 — Hỗ trợ triển khai & hướng dẫn khách hàng
