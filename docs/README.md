@@ -6,6 +6,58 @@
 
 #
 
+## [v.3.26.1231.0]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612310-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612310-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612310-NasDHSolutions.json)</sup></sup></sub>
+
+### Phần 1 — Hỗ trợ triển khai & hướng dẫn khách hàng (Item #391 · PA 1 · PR #915)
+
+- **Vị trí trên phần mềm (UI HIS):**
+  - **Thiết kế & in mọi mẫu EMR có chữ ký bệnh nhân (`<<BNSIGN>>`):** **Tình hình phẫu thuật** → **Giấy cam kết PTTT TT32** (`treat_giay_camket_pt`) và toàn bộ các mẫu có `<<BNSIGN>>` / `<<PATIENTSIGN>>` / `<<VTSIGN>>` / `<<BNNAME>>` / `<<BNTIME>>` trên các phân hệ dùng chung `XtraRPT.dll`, `DH.SignEvolis.dll`, `DH.XML4750.dll`.
+- **Mục đích nghiệp vụ:**
+  1. **Chuẩn hóa 3 parameter chữ ký bệnh nhân ẩn đồng nhất với `Printer` (Zero-DDL, mọi mẫu có `<<BNSIGN>>`):**
+     - `pTenNguoiKyBenhNhan` — Tên người ký (bệnh nhân / thân nhân)
+     - `pNgayKyBenhNhan` — Ngày ký của bệnh nhân (`Ngày dd tháng MM năm yyyy`, để trống `""` khi chưa ký trên phiếu EMR — không chèn dấu chấm)
+     - `pNgayGioKyBenhNhan` — Ngày giờ ký của bệnh nhân (`dd/MM/yyyy HH:mm:ss`, để trống `""` khi chưa ký)
+     - Tự động xuất hiện trong **Field List → Parameters** ngay lần mở Report Designer đầu tiên (kể cả mẫu cũ lưu trong DB chưa khai báo), không ghi đè parameter đã tồn tại, không làm rác báo cáo thống kê thuần túy.
+     - **Bảo toàn 100% `[Parameters.loaiqh]`** (lấy từ `current.psdangky.loaiqh`, không bị ghi đè bởi `tennguoiky`).
+  2. **Bổ sung marker `<<BNTIME>>` / `<<BNTIME:report>>` / `<<BNTIME:<key>>>`:** Tự lấy font/cỡ chữ/căn lề/màu giống `<<BNNAME>>`, giữ nguyên tiền tố/hậu tố xung quanh (VD: `Ký lúc: <<BNTIME>>`), tự xóa thành `""` khi chưa ký để không lọt chữ marker ra bản in/PDF.
+  3. **Khai báo sẵn 3 parameter trên mẫu mặc định Giấy cam kết PTTT TT32** (`xtraGiay_CamKet_PhauThuat`) và **gửi trường JSON tùy chọn `"tennguoiky"`** cho luồng **Ký sau qua QR** (`DH.SignEvolis` → `POST /api/his/phien` & `POST /api/his/phien/{id}/kysau`, tương thích ngược 100% server `dh-benhnhan-ky-go` cũ).
+- **Yêu cầu CSDL:** **`Zero-DDL 100%`** (tương thích PostgreSQL `9.4+`, không chạy script SQL).
+- **Lưu ý triển khai:** Nếu đơn vị muốn bật lưu `tennguoiky` cho luồng **Ký sau qua QR** trên web/tablet, cần triển khai đồng bộ bản nâng cấp dịch vụ `dh-benhnhan-ky-go` trên server khách hàng.
+- **Bảng phiên bản tương thích (DAG 8 repo — Item #391 · PR #915):**
+  | Tầng | Module | Phiên bản cũ | Phiên bản mới |
+  | :---: | :--- | :---: | :---: |
+  | 1 (DLL) | `DH.SignEvolis.dll` | `1.26.1224.0` | `1.26.1231.0` |
+  | 1 (DLL) | `XtraRPT.dll` | `3.26.1230.3` | `3.26.1231.0` |
+  | 1 (DLL) | `DH.XML4750.dll` | `1.26.1230.0` | `1.26.1231.0` |
+  | 2 (EXE) | `Prescription.exe` (`Prescription`) | `3.26.1230.10` | `3.26.1231.0` |
+  | 2 (EXE) | `Treatment.exe` (`Treatment`) | `4.26.1230.7` | `4.26.1231.0` |
+  | 2 (EXE) | `Diagnose.exe` (`Diagnose`) | `3.26.1230.5` | `3.26.1231.0` |
+  | 2 (EXE) | `HospitalPrinter.exe` (`Printer`) | `3.26.1231.1` | `3.26.1231.2` |
+  | 2 (EXE) | `DH.Laboratory.exe` (`Laboratory`) | `3.26.1230.1` | `3.26.1231.0` |
+- **Tài liệu hướng dẫn:** https://i.dh-his.com/dh-assets/dh-huong-dan
+
+---
+
+### Phần 2 — Chi tiết thay đổi
+
+- 📦: `[Laboratory v.3.26.1231.0 | Item #391 | PR #915]` Phát hành đồng bộ EXE tiêu thụ `XtraRPT.dll v.3.26.1231.0`, `DH.SignEvolis.dll v.1.26.1231.0` và `DH.XML4750.dll v.1.26.1231.0` (không sửa mã nguồn C# của EXE).
+- 🐛: Qua independent read-only review đã vá triệt để 3 P1: (1) không ghi `pTenNguoiKyBenhNhan` / `pNgayKyBenhNhan` / `pNgayGioKyBenhNhan` vào static `Xtra.htPara` (tránh rò rỉ chéo giữa 2 BN & xung đột kiểu `DateTime`), (2) chọn slot đã ký cho parameter cấp báo cáo trong multi-slot `<<BNSIGN>>`, (3) bảo vệ Phiếu 01/KBCB (`preserveExistingDates`) không ghi đè `"Ngày ..... tháng ..... năm ......"` hoặc timestamp của `Printer`; đồng thời ưu tiên `soleKey` trước `sqlAny` và tách `hasModifiedPdf` khỏi `hasEmbedded`.
+- ☑: https://i.dh-his.com/code-dh-hospital/dh-hos-code-only/pulls/915
+- 📗: Zero-DDL 100% (PostgreSQL `9.4+`) · tương thích ngược `tennguoiky`, `ptennguoiky`, `<<BNNAME...>>` và `Printer` (Phiếu 01/KBCB).
+- 📕: Build Release 0 lỗi + Unit tests `95/95 PASS` + E2E thực địa `dh-his-bridge v3.31.8` (`0% PII`, `6/6` ảnh S3 `HTTP 200`):
+
+![Ca 1 — Report Designer Giấy cam kết PTTT TT32 tự hiện sẵn 3 parameter mới](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/item-391-patientsign-params-bntime/202612301959-743_capture_e2e-item391-tt32_1798660746917.png)
+
+![Ca 4 — Chưa ký: không lọt chữ <<BNTIME>> hay <<BNNAME>>, giữ nguyên tiền tố Ký lúc:](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/item-391-patientsign-params-bntime/202612302001-746_capture_e2e-item391-tt32_1798660859452.png)
+
+![FormSign — Ký lần đầu với chuỗi quan hệ tùy chỉnh Người thân test (Con)](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/item-391-patientsign-params-bntime/202612302002-747_capture_e2e-item391-tt32_1798660923939.png)
+
+![Ca 2 — Ký lần đầu: nét ký + <<BNNAME>> + Ký lúc: <<BNTIME>> + 3 parameter + loaiqh giữ nguyên](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/item-391-patientsign-params-bntime/202612302002-748_capture_e2e-item391-tt32_1798660947306.png)
+
+![Đối chiếu side-by-side Ca 4 (Chưa ký) vs Ca 2 (Ký lần đầu)](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/item-391-patientsign-params-bntime/202612302012-752_item391_compare_ca4_vs_ca2.png)
+
+![Ca 3 — Hồi quy HospitalPrinter.exe Phiếu 01/KBCB (0% PII, giữ nguyên layout)](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/item-391-patientsign-params-bntime/202612302013-753_item391_ca3_phieu01_regression_redacted.png)
+
 ## [v.3.26.1230.1]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612301-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612301-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612301-NasDHSolutions.json)</sup></sup></sub>
 
 ### Phần 1 — Hỗ trợ triển khai & hướng dẫn khách hàng
