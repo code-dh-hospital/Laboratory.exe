@@ -6,6 +6,152 @@
 
 #
 
+## [v.3.26.1230.0]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612300-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612300-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612300-NasDHSolutions.json)</sup></sup></sub>
+
+### Phần 1 — Hỗ trợ triển khai & hướng dẫn khách hàng
+
+- **Vị trí trên phần mềm (UI HIS):**
+  - **In phiếu KCB / Bảng kê chi phí 01/KBCB & Mở khóa chứng từ:** `HospitalPrinter.exe` → **In phiếu KCB** (`FrmInPhieuKCB` — menu in lại / ký số / **Mở khóa chứng từ** / **Hủy ký số Phiếu 01**), **Khám bệnh** / **Điều trị** / **CLS** dùng chung thư viện `XtraRPT.dll`, `DH.ChuKySo.dll`, `OTH.dll`, `OTH.XForms.dll`, `HosPrinter.dll`.
+  - **Giấy ra viện Bệnh án ngoại trú (BANT):** `Prescription.exe` → **Khám bệnh / Bệnh án ngoại trú** (`FrmTKBANTChung`, `FrmTKBANTPHCN`, `FrmTKBANTRHM`, `FrmTKBANTYHCT`) → **In Giấy ra viện / Ký số**.
+  - **Thiết kế & kiểm tra mẫu báo cáo:** **Report Designer** (`OTH.dll` — preset `Prescription_GiayRaVien` và công cụ kiểm tra mẫu `DesignerTemplateValidator`).
+- **Phạm vi phát hành này (`Laboratory v.3.26.1230.0`):** Đóng gói lại `DH.Laboratory.exe` dùng chung bản `XtraRPT.dll 3.26.1230.2`, `OTH.dll 1.26.1230.0`, `OTH.XForms.dll 1.26.1230.2` (không đổi mã nguồn C# của `Laboratory`, gom đủ `TOLAPTRINH#308` & `#309`).
+- **Mục đích nghiệp vụ:**
+  1. **Tự chữa lệch trạng thái in lại thông minh & đồng bộ hủy ký số (`PR #900` / `TOLAPTRINH#309`):** Khi phiếu đã bị hủy/thu hồi/từ chối trên Web EMR (`trang_thai ∈ {3, 4, 5}` hoặc `da_huy = true`), hệ thống không còn mở nhầm PDF `[ĐÃ HỦY KÝ]`, không bung popup *"chưa có mã đối chiếu nội dung"* cho phiếu cũ, tự động cập nhật `current.uuid_state.state = 5`, xóa cache và chuyển thẳng sang ký mới; khi mất mạng/HTTP `5xx`/timeout tuyệt đối không ghi nhầm `state = 5`; xử lý idempotent khi đua trạng thái `HUYKY` trả `SAI_TRANG_THAI (4/5)` hoặc `KHONG_TIM_THAY`; đồng bộ mở khóa UUID v5 & hủy trạng thái UUID v7 trên Phiếu 01 (`HuyKySoPhieu01TatCa`).
+  2. **Chuẩn hóa người ký Giấy ra viện BANT & chặn marker rỗng (`PR #901` / `TOLAPTRINH#308`):** Quy đổi bắt buộc `taikhoan → manv` trên 4 form BANT (`Chung`, `PHCN`, `RHM`, `YHCT`) và `ClsDhEmrOutpatientHelper`; truyền đủ `Parameters.manv_truongkhoa`, `Parameters.manv_giamdoc` và `DataSet("GiayRaVienBANT")` đồng nhất; không nhồi bác sĩ điều trị vào slot `<<SIGN>>` của Giấy ra viện; chặn rõ ràng marker động evaluate rỗng (`<<SIGN:1:>>`, `<<SIGN:2:>>`) bằng `XMsgBox.Warn` và **escape HTML** (`WebUtility.HtmlEncode`) để thông báo hiển thị nguyên văn `<<SIGN:178>>` thay vì `[ >]`.
+- **Yêu cầu CSDL:** **`Zero-DDL 100%`** — tương thích PostgreSQL `9.4+`, không thêm/sửa bảng, cột, index hay hàm SQL.
+- **Hành vi mặc định an toàn cho 3 nhóm khách hàng:**
+  - **Nhóm 1 — Đang tắt ký số / tắt `SmartReprint` / nút mặc định `In toa thuốc + Mẫu BHYT ▼` (`Enabled = false`):** Giữ nguyên 100% luồng cũ, `0` thay đổi hành vi, `0` phát sinh thao tác thêm.
+  - **Nhóm 2 — Đang bật ký số / `SmartReprint` / Phiếu 01 & mẫu Giấy ra viện cũ (`77154`):** Tự động chữa lệch trạng thái `3/4/5` an toàn khi Gateway xác nhận rõ; mẫu cũ `[TruongKhoa.manv_truongkhoa]` / `[NguoiDaiDien.manv_nguoidaidien]` tự nhận đúng `manv` và họ tên từ `DataSet("GiayRaVienBANT")`.
+  - **Nhóm 3 — Đang bật ký theo quy trình nhiều cấp (`EMR_KY_THEO_QUY_TRINH`) / mẫu chuẩn mới:** Preset `Prescription_GiayRaVien` dùng `<<SIGN:1:[Parameters.manv_truongkhoa]>>` + `<<SIGN:2:[Parameters.manv_giamdoc]>>`, truyền đúng `manv` chuẩn theo thứ tự `1 → 2` và cảnh báo `TRAP_11` / `TRAP_12` trên mẫu lỗi.
+- **Bảng phiên bản tương thích (DAG 10 repo — phát hành chung 1 bản `XtraRPT.dll`):**
+  | Tầng | Module | Phiên bản mới |
+  | :---: | :--- | :--- |
+  | DLL 1 | `DH.ChuKySo.dll` | `24.26.1230.1` |
+  | DLL 2 | `XtraRPT.dll` | `3.26.1230.2` |
+  | DLL 3 | `OTH.dll` | `1.26.1230.0` |
+  | DLL 3 | `OTH.XForms.dll` | `1.26.1230.2` |
+  | DLL 4 | `HosPrinter.dll` | `3.26.1230.2` |
+  | EXE | `HospitalPrinter.exe` (`Printer`) | `3.26.1230.5` |
+  | EXE | `Prescription.exe` (`Prescription`) | `3.26.1230.4` |
+  | EXE | `Treatment.exe` (`Treatment`) | `4.26.1230.3` |
+  | EXE | `Diagnose.exe` (`Diagnose`) | `3.26.1230.3` |
+  | EXE | `DH.Laboratory.exe` (`Laboratory`) | `3.26.1230.0` |
+- **Tài liệu hướng dẫn:** [Wiki hướng dẫn](https://i.dh-his.com/dh-assets/dh-huong-dan)
+
+---
+
+### Phần 2 — Chi tiết thay đổi
+
+- ✨: [TOLAPTRINH#309 | PR #900] Bổ sung `XemTaiLieuResult`, `XemTaiLieuChiTiet(..., layTep)` và `LayPdfDaKyConHieuLuc(...)` trong `DH.ChuKySo/CallAPI.cs` (giữ nguyên chữ ký cũ `XemTaiLieu`/`LayPdfDaKy` đảm bảo tương thích nhị phân); tự chữa lệch trạng thái `3/4/5` trong `UnifiedPrintSignCoordinator.cs` (không ghi nhầm `state = 5` khi HTTP `5xx`/timeout); xử lý idempotent `KHONG_TIM_THAY`/`SAI_TRANG_THAI (4/5)` và quyền `moKhoaKhacEkip` trong `ClsXtraRPT.SignVerification.cs`; đồng bộ hủy UUID v7 trong `OTH.XForms/HosPrinter/callForm.cs` và `HosPrinter/Classes/MoKhoaHuyKySoHelper.cs`.
+- 🐛: [TOLAPTRINH#308 | PR #901] Chuẩn hóa quy đổi `taikhoan → manv`, truyền đủ `Parameters.manv_truongkhoa`/`manv_giamdoc` và `DataSet("GiayRaVienBANT")` trên 4 form `FrmTKBANTChung`/`PHCN`/`RHM`/`YHCT` và `ClsDhEmrOutpatientHelper.cs`; chặn marker động evaluate rỗng `<<SIGN:n:>>` bằng `XMsgBox.Warn` trong `ClsXtraRPT.SignBrickExtractor.cs`/`ClsXtraRPT.chukyso.cs`; cập nhật preset & validator (`TRAP_11`/`TRAP_12`) trong `OTH/ClsXtraRPT/DesignerTools/`; escape HTML (`WebUtility.HtmlEncode`) cho marker `<<SIGN:...>>` trong `XFrmMsgBox` (`c2621226d`) để `<<SIGN:178>>` hiển thị nguyên văn thay vì `[ >]`.
+- ☑: https://i.dh-his.com/hdhiswork/TOLAPTRINH/issues/308
+- ☑: https://i.dh-his.com/hdhiswork/TOLAPTRINH/issues/309
+- 📗: Zero-DDL 100% — tương thích PostgreSQL `9.4+`, không thêm/sửa bảng, cột hay SQL nâng cấp; tái sử dụng `current.uuid_state` và `current.dmcts` hiện hữu.
+- 📕: E2E ký số thật `0% PII`, `15/15` ảnh S3 `HTTP 200` (bucket `ohau27.08` & `votranh415`), `outboundGuard` 100% host test `192.168.50.88:5441` (`0` traffic CA/HĐĐT prod):
+  - **PR #900 / TOLAPTRINH#309 (8 ảnh):**
+  - ![SC3 legacy rec==null OK](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-item-378-realsign/202612300811-988_sc3_legacy_rec_null_ok_clean.png)
+  - ![SC4 mokhoact before](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-item-378-realsign/202612300811-989_sc4_mokhoact_before.png)
+  - ![SC4 resigned after unlock](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-item-378-realsign/202612300811-991_sc4_resigned_after_unlock_clean.png)
+  - ![SC5 mokhoa confirm popup](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-item-378-realsign/202612300811-992_sc5_mokhoa_confirm_popup_clean.png)
+  - ![SC5 resigned after race](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-item-378-realsign/202612300811-993_sc5_resigned_after_race_clean.png)
+  - ![SC6 PDF real signatures v2](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-item-378-realsign/202612300811-996_sc6_pdf_real_signatures_v2_clean.png)
+  - ![Item 378 printer regression v1](https://xgtqkapnwmjscfabjeod.supabase.co/storage/v1/object/public/votranh415/bridge-debug/202612300740-capture_item378-printer_1798616091941.png)
+  - ![Item 378 printer regression v2](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/bridge-debug/202612300740-capture_item378-printer-v2_1798616389464.png)
+  - **PR #901 / TOLAPTRINH#308 (7 ảnh):**
+  - ![Item 374 real S1](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/bridge-debug/202612300851-732_capture_item374-real_1798620641794.png)
+  - ![Item 374 real S2](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/bridge-debug/202612300856-734_capture_item374-real_1798620998816.png)
+  - ![Item 374 r2fresh S3](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/bridge-debug/202612300822-730_capture_item374-r2fresh_1798618951129.png)
+  - ![Item 374 real S4](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/bridge-debug/202612300858-735_capture_item374-real_1798621115306.png)
+  - ![Item 374 pre 1](https://xgtqkapnwmjscfabjeod.supabase.co/storage/v1/object/public/votranh415/bridge-debug/202612300751-capture_item374-pre_1798617080098.png)
+  - ![Item 374 pre 2](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/bridge-debug/202612300752-capture_item374-pre_1798617113582.png)
+  - ![Item 374 77154 bound synthetic](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/bridge-debug/202612300751-giayravien_77154_bound_synthetic.png)
+
+## [v.3.26.1229.0]()
+### v.3.26.1229.0 — Chuyển `FrmTienSuXN.btnXem` / `btnInan` sang XtraReport TT32 & Ký số DH-EMR 3 tầng (`TOLAPTRINH#289`)
+### Phần 1 — Hỗ trợ triển khai & hướng dẫn khách hàng
+- **Mục đích:** Chuyển luồng xem/in phiếu tiền sử xét nghiệm (`FrmTienSuXN.btnXem` / `btnInan`) và nhánh tự in kết quả (`FrmXetNghiem`, `xn.hienthikq = 2`) từ Crystal Report cũ (`FrmRptPhieuXN`) sang **XtraReport TT32** (`XRptPhieuXetNghiem_TT32_Design` / mẫu chuẩn TT32) tích hợp **Ký số DH-EMR 3 tầng** (`XFrmPdfSignVerification` → `XtraRPT` → `dh-chukyso-go` → Web EMR `dh-emr-web-go`), đồng thời xử lý triệt để lỗi mượn tài khoản BS xét nghiệm (`taikhoan = tkBacsiXN`) và bổ sung đầy đủ JSON `data_payload` (`EMR_Info.DanhSachKetQua`, `HIS_Info`, `EMR_XtraPara`).
+- **Phạm vi ảnh hưởng & tương thích ngược:** Áp dụng cho `DH.XML4750`, `DH.ReportCLS`, `Utilities.Executable` và `DH.Laboratory.exe`. Giữ nguyên 100% hành vi Crystal Report khi cơ sở dùng `xn.sudungmauchuan = 0..7`; bảo toàn binary ABI 8 tham số của `HOSO.ShowKqXetNghiem` cho các EXE chưa build lại (`Prescription.exe`, `Treatment.exe`); bảo toàn chính sách khóa in `CamIn` + `ketquacls` (`0/2/3/4`) trên các khoa lâm sàng và thứ tự ký `[1,2,3]` trên mẫu 3 chữ ký CD-03 (`xn.thongtinmau_morong = 1`).
+- **Cấu hình mặc định & tham số:** Không yêu cầu thêm tham số mới. Tự động kích hoạt XtraReport khi `xn.sudungmauchuan = 8` hoặc `9`, và tự động bật ký số DH-EMR khi `cks.ketquacls = 1` hoặc `2` cùng `cks.url` hợp lệ (đọc tham số qua `LibraryApp.ClsThamSo.GetThamSo(...).toVString().Trim()`). Khi `cks.ketquacls = 0`, mở xem trước / in thẳng XtraReport sạch đẹp không lỗi.
+- **Yêu cầu dịch vụ ký số (`dh-chukyso-go`):** Đã kiểm chứng thực tế hoạt động chuẩn trên **cả 2 chế độ**:
+  - `EMR_KY_THEO_QUY_TRINH = false`: kiểm tra `dmcts` trước khi ký (cảnh báo rõ thiếu CTS, không mượn CTS), ký trực tiếp đủ `2/2` lượt (`DA_KY`) trong 1 lệnh khi đủ `dmcts` (cần `dh-chukyso-go >= e737ee5` / `5f4b6c5` cho payload Item #323 của `XtraRPT v3.26.1229.1`).
+  - `EMR_KY_THEO_QUY_TRINH = true`: người ngoài lượt nhận `DA_TRINH_KY`, đúng lượt nhận `DA_KY`, thiếu `dmcts` báo lỗi rõ không mượn CTS.
+  - Không thay đổi hành vi kênh cập nhật đôi (`CAPNHAT_BAT_TU_DONG=false`) theo xác nhận [#72217](https://i.dh-his.com/hdhiswork/TOLAPTRINH/issues/289#issuecomment-72217 (hdhiswork/TOLAPTRINH#289)).
+- **CSDL:** **`Zero-DDL`** — không chạy SQL thay đổi cấu trúc bảng, tương thích PostgreSQL `9.4+` (đã đối chiếu `EXPLAIN (ANALYZE, BUFFERS)` + cấu trúc `pg_index` trên 5 DB thực địa 27–60 GB: 100% Index Scan, 0 `Seq Scan`).
+- **Phiên bản phần mềm tương thích:** `XtraRPT >= v.3.26.1229.1`, `OTH.Entity >= v.1.26.1229.0`, `DH.XML4750 v.1.26.1229.0`, `DH.ReportCLS v.1.26.1229.0`, `Utilities.Executable v.1.26.1229.0`, `DH.Laboratory v.3.26.1229.0`, `dh-emr-web-go >= v.1.0.7`, `dh-chukyso-go >= e737ee5` (`5f4b6c5`).
+- **Tài liệu hướng dẫn & đặc tả:** [Wiki hướng dẫn DH-HIS](https://i.dh-his.com/dh-assets/dh-huong-dan/wiki) · [Đặc tả kỹ thuật TOLAPTRINH#289](https://github.com/DH-Hospital/Mo-ta-he-thong/blob/main/XETNGHIEM/Mo-ta-chuyen-frmtiensuxn-xtrareport-kyso-emr-tolaptrinh-289.md).
+---
+### Phần 2 — Chi tiết thay đổi
+- ✨: [TOLAPTRINH#289 | `DH.XML4750`, `DH.ReportCLS`, `Utilities.Executable`, `Laboratory`] Chuyển `FrmTienSuXN.btnXem` / `btnInan`, `FrmXetNghiem` (`xn.hienthikq = 2`) và `ClsXetNghiem.Preview` sang `DH.XML4750.HOSO.ShowKqXetNghiem` khi `xn.sudungmauchuan = 8|9`; chuẩn hóa đọc tham số sang `LibraryApp.ClsThamSo.GetThamSo(...).toVString().Trim()`; bổ sung overload 9 & 10 tham số (`pViewSignForm`, `pDirectPrint`) giữ nguyên ABI 8 tham số; cung cấp bảng `chukyso.sign_bschidinh`, đầy đủ `Option.EmrContext` (`TenPhieu` rõ nhóm XN, `CustomSignSuccessTitle`, `MaNvTrinhKy`/`NguoiThaoTac` theo tài khoản đăng nhập thật, không khóa `NguoiKyTheoThuTu`), map `SIGN2 = mabsxn` cho mẫu 2 chữ ký, nạp `"kqxetnghiem"` cho cả mẫu chuẩn/chung/nồng độ cồn, và thêm `RenderOrPrintXtraReport` (`PrintWithDefault` với `Hoso = null`).
+- 🐛: Gỡ lỗi `taikhoan = tkBacsiXN` gây mượn CTS trong `HOSO.KqXetNghiem.cs`; khắc phục treo `FrmStatus` khi xem tiền sử XN; sửa lỗi `InphieuKetQuaNongDoCon` ghi đè `Xtra.ds` làm mất bảng `qrcode`; bỏ gán `ManvBacSiChiDinh` vô điều kiện tránh lệch thứ tự `[2,3,4]` trên mẫu CD-03; bổ sung `finally` dọn cờ static và null-guard (`drXN`, `drBacsiXN`, `ketqua`, `dtKetQuaCON`, `RowType.Record`, `MaBN`, `dgCLS.DataSource`).
+- ☑: https://i.dh-his.com/hdhiswork/TOLAPTRINH/issues/289#issuecomment-71817 (hdhiswork/TOLAPTRINH#289)
+- 📗: Zero-DDL — không thay đổi cấu trúc CSDL, tương thích PostgreSQL `9.4+`. Kiểm chứng `EXPLAIN (ANALYZE, BUFFERS)` + `pg_index` trên **5 DB thực địa (204 GB)** + DB E2E (`100% Index Scan`, `0 Seq Scan`): `pkpn_26122026_full` 28.5 GB (`GetTienSu 4.18ms`, `GetKetQua 7.72ms`), `pknp_26122026_full` 39.0 GB (`2.05ms` / `10.64ms`), `emr_omon` 27.1 GB (`1.43ms` / `0.54ms`), `an_medic_md_f_01122026` 48.6 GB (`5.94ms` / `2.00ms`), `emr_q12` 60.8 GB (`8.43ms` / `9.67ms`), `tmp_repro_e2e_item323_pkpn_2812` (`0.64ms` / `0.17ms`).
+- 📕: Đặc tả đầy đủ tại [Mo-ta-chuyen-frmtiensuxn-xtrareport-kyso-emr-tolaptrinh-289.md](https://github.com/DH-Hospital/Mo-ta-he-thong/blob/main/XETNGHIEM/Mo-ta-chuyen-frmtiensuxn-xtrareport-kyso-emr-tolaptrinh-289.md). Kiểm chứng E2E WinForms thật qua `dh-his-bridge` (`eInvoiceMode=block`, `0% PII`, review độc lập chỉ-đọc đa DB **`0 P0 / 0 P1`**) + dịch vụ `dh-chukyso-go` (cả chế độ `false` bản `5f4b6c5` và `true`) + Web EMR `dh-emr-web-go v1.0.7` + smoke đa DB trên `emr_omon` (**9/9 ảnh S3 `HTTP 200`**):
+  1. **So sánh Trước vs Sau sửa (`FrmTienSuXN.btnXem`):** ![So sánh Trước vs Sau sửa](https://lqqnqxgltxypjldfawom.supabase.co/storage/v1/object/public/HIS_BUCKET/issues/issue-289/202612290319-350_debug-image-laboratory-frmtiensuxn-before-vs-after-clean.png)
+  2. **Case 1 (Trước sửa — Crystal Report `FrmRptPhieuXN` + kẹt `FrmStatus`):** ![Case 1 Trước sửa](https://lqqnqxgltxypjldfawom.supabase.co/storage/v1/object/public/HIS_BUCKET/issues/issue-289/202612290319-326_debug-image-laboratory-frmtiensuxn-case1-before-crystal-clean.png)
+  3. **Case 2a-1 (`EMR_KY_THEO_QUY_TRINH=false` — NV 561 thiếu `dmcts`, cảnh báo rõ, 0 mượn CTS):** ![Case 2a-1 Mode False Thiếu CTS](https://lqqnqxgltxypjldfawom.supabase.co/storage/v1/object/public/HIS_BUCKET/issues/issue-289/202612290634-364_debug-image-laboratory-frmtiensuxn-case2a-modefalse-missing-cts-clean.png)
+  4. **Case 2a-2 (`EMR_KY_THEO_QUY_TRINH=false` — ký trực tiếp `DA_KY` đủ `2/2` lượt NV 523 + NV 561 trong `XFrmPdfSignVerification`):** ![Case 2a-2 Mode False DA_KY 2/2](https://lqqnqxgltxypjldfawom.supabase.co/storage/v1/object/public/HIS_BUCKET/issues/issue-289/202612290634-365_debug-image-laboratory-frmtiensuxn-case2a-modefalse-daky-clean.png)
+  5. **Case 2b-1 (`EMR_KY_THEO_QUY_TRINH=true` — NV 466 ngoài lượt nhận `DA_TRINH_KY`):** ![Case 2b-1 DA_TRINH_KY](https://lqqnqxgltxypjldfawom.supabase.co/storage/v1/object/public/HIS_BUCKET/issues/issue-289/202612290318-345_debug-image-laboratory-frmtiensuxn-case2b-trinhky-outofturn-clean.png)
+  6. **Case 2b-2 (`EMR_KY_THEO_QUY_TRINH=true` — NV 523 đúng lượt cấp 1 ký `DA_KY` trong `XFrmPdfSignVerification`):** ![Case 2b-2 DA_KY lượt 1](https://lqqnqxgltxypjldfawom.supabase.co/storage/v1/object/public/HIS_BUCKET/issues/issue-289/202612290318-347_debug-image-laboratory-frmtiensuxn-case2b-daky-clean.png)
+  7. **Case 2b-3 (`EMR_KY_THEO_QUY_TRINH=true` — NV 561 thiếu `dmcts`, cảnh báo `[LOI_CA]`, không mượn CTS NV 523):** ![Case 2b-3 Thiếu dmcts](https://lqqnqxgltxypjldfawom.supabase.co/storage/v1/object/public/HIS_BUCKET/issues/issue-289/202612290318-348_debug-image-laboratory-frmtiensuxn-case2b-missing-cts-561-clean.png)
+  8. **Case 2c (Web EMR `dh-emr-web-go` — hiển thị phiếu đã ký `2/2`, UUIDv7, `PHIEU_XN_HOASINH`, `data_payload` JSON & PDF):** ![Case 2c Web EMR](https://lqqnqxgltxypjldfawom.supabase.co/storage/v1/object/public/HIS_BUCKET/issues/issue-289/202612290318-349_debug-image-laboratory-frmtiensuxn-case2c-web-emr-clean.png)
+  9. **Case 3 (Tắt CKS `cks.ketquacls=0` — mở `FrmPrintPreviewWithDefault` mẫu TT32 sạch đẹp, không kẹt `FrmStatus`):** ![Case 3 Tắt CKS](https://lqqnqxgltxypjldfawom.supabase.co/storage/v1/object/public/HIS_BUCKET/issues/issue-289/202612290318-343_debug-image-laboratory-frmtiensuxn-case3-nocks-xtrareport-clean.png)
+---
+### v.3.26.1228.0 — Đồng bộ lại DH.Laboratory.exe theo bộ DLL PR #848 (TOLAPTRINH#282 · DH.XML4750, OTH, OTH.XForms, XtraRPT)
+### Phần 1 — Hỗ trợ triển khai & hướng dẫn khách hàng
+- **Mục đích:** Chuẩn hóa kiến trúc ký số EMR **3 tầng** (Form C# → `XtraRPT` → Gateway `dh-chukyso-go`/NodeJS), mở rộng trích xuất JSON `du_lieu_dac_ta` phủ đủ **92/92 mã `EnumMauBieuMauEMR`** (kèm chốt chặn lọc bí mật đệ quy), và vá trọn bộ **6 lỗi thật** phát hiện qua kiểm thử E2E thực địa trên **PKĐK Phương Nam (`50.88:5441`)** và **PKĐK Nam Phương (`50.88:5000`)**.
+- **Đồng bộ lại EXE (e9871):** Phát hành lại EXE từ mã nguồn GitHub mới nhất để liên kết đúng bộ DLL PR #848 (OTH v.1.26.1228.0, XtraRPT v.3.26.1228.0, OTH.XForms v.1.26.1228.0, DH.XML4750 v.1.26.1228.0, HosPre.Reports v.1.26.1228.0). **Không sửa mã nguồn C# của EXE này**, Zero-DDL.
+- **Phạm vi ảnh hưởng (8 repo DAG):** `OTH v.1.26.1228.0` → `XtraRPT v.3.26.1228.0` → `OTH.XForms v.1.26.1228.0` → `DH.XML4750 v.1.26.1228.0` → `HosPre.Reports v.1.26.1228.0` → `HospitalToaThuoc v.1.26.1228.0` → `Prescription.exe v.3.26.1228.0` → `Treatment.exe v.4.26.1228.0`.
+- **Yêu cầu CSDL:** **`Zero-DDL`** — không chạy SQL thay đổi cấu trúc bảng, không thêm tham số bắt buộc mới, tương thích ngược 100% với cấu hình `current.system` / `current.dmcts` hiện hành.
+- **Yêu cầu dịch vụ ký số:** Hoạt động chuẩn với cả **2 chế độ** trên gateway (`EMR_KY_THEO_QUY_TRINH = false` ký trực tiếp bằng đúng CTS `manv_dang_nhap` trên `dh-chukyso-go`, và `EMR_KY_THEO_QUY_TRINH = true` trả `DA_KY` khi đúng lượt hoặc `DA_TRINH_KY` khi khác tài khoản). **Tuyệt đối không ký thay bằng CTS của bác sĩ khác** khi tài khoản đăng nhập không khớp hoặc chưa cấu hình CTS (`NO_CTS`).
+- **Tài liệu đặc tả chính thức:** [EMR — Tổng quan đặc tả số hóa](https://i.dh-his.com/hdhiswork/TOLAPTRINH/wiki/EMR-Tong-Quan-Dac-Ta-So-Hoa) | [EMR — Đặc tả dịch vụ NodeJS ký số và tích hợp C#](https://i.dh-his.com/hdhiswork/TOLAPTRINH/wiki/EMR-Dac-Ta-Dich-Vu-NodeJS-Ky-So-Va-Tich-Hop-CSharp).
+- **Lưu ý / cảnh báo tách riêng (ngoài phạm vi đợt vá này):**
+  - Dịch vụ NodeJS cũ trên `50.88:5000` (`dhchukyso 1.26.1222.1912`) còn lỗi runtime `n is not a constructor` ở phía máy chủ; sau khi vá `PR #848`, client đã hiển thị nguyên văn lỗi máy chủ (không crash `JValue`, chỉ 1 popup).
+  - NRE có sẵn khi `pskhamxn.manv` rỗng trong `DH.XML4750/HOSO.KqXetNghiem.cs:1084,1370` và bố cục mẫu `.repx` Giấy ra viện (cắt `Lời dặn` / đè ngày) trên DB khách hàng cần xử lý tách riêng.
+---
+### Phần 2 — Chi tiết thay đổi
+- ✨: [TOLAPTRINH#282 | `PR #848` (`9b8c06de9`)] Chuẩn hóa ký số EMR 3 tầng trên 8 module (`OTH`, `XtraRPT`, `OTH.XForms`, `DH.XML4750`, `HosPre.Reports`, `HospitalToaThuoc`, `Prescription`, `Treatment`): bỏ khóa cứng `enforceAccountLock` / copy ép `dicSign` → `NguoiKyTheoThuTu`, chuẩn hóa `MaNvTrinhKy` = `manv` người đăng nhập thật, luôn gửi `manv_dang_nhap` thật (bỏ bypass `""` + `ky_tat_ca:true`), hiển thị rõ `DA_TRINH_KY`, và mở rộng trích xuất JSON `du_lieu_dac_ta` lên 92/92 mã `EnumMauBieuMauEMR` (sửa `FrmTongHopHoSoBenhAn` không làm mất JSON).
+- 🐛: Vá trọn bộ 6 lỗi thật từ E2E 2 phòng khám (`c241ada07`):
+  1. `[P0]` Crash `Cannot access child value on Newtonsoft.Json.Linq.JValue` khi `quy_trinh_ky`/`data`/`emr` là `null` hoặc non-object (`XtraRPT/ClsXtraRPT.chukyso.cs`, `ClsXtraRPT.SignVerification.cs`).
+  2. `[P1]` Lỗ hổng lọc bí mật `EmrSecretKeyRegex` trên 16/21 mapper — bổ sung `IsSafeEmrKey` + `IsSafeEmrStringValue` trong `PopulateEmrBaPayload`, mở rộng regex camelCase, và chốt chặn đệ quy `SanitizeEmrJsonToken` fail-closed (`XtraRPT/Emr/...`).
+  3. `[P1]` `TRINHKY` trên `TD32` (`36/BV2`) thiếu `emr.luot_ky[].manv` / `EmrDHKyso.manv_kyso1` — sửa dựng `emr.luot_ky` không mutate `p.MaNv`/`NguoiKyTheoThuTu`, chặn slot cao `^SIGN(?:[:_ -]?[2-9]\d*)` mượn `SIGN_ORDER.SIGN` (`XtraRPT/Emr/DHEmrContext.cs`).
+  4. `[P2]` Popup `XFrmMsgBox` bật lặp 2 lần liên tiếp — bổ sung `return;` bị thiếu tại `OTH/ClsDevexpress/ClsXMsgBox.cs:18` và gộp cảnh báo về đúng 1 popup (`XtraRPT/ClsXtraRPT.SignVerification.cs`).
+  5. `[P0/P1]` Cache `SignedPdfBase64` cũ của lượt 1 gây báo *"Ký số toa thuốc thành công!"* giả khi `admin`/`BS khác` bấm `Ký lần 2` (`XtraRPT/ClsXtraRPT.SignVerification.cs:1551-1692`).
+  6. `[P0]` `Prescription/Forms/FrmRaToa.cs` (dòng `5967`, `12971`, `13007`) truyền `GetTaikhoanByManv(txtMaBS.Text)` làm `pTaiKhoan` thay vì `FrmMain.strUserName`, gây mượn danh tính/CTS bác sĩ kê toa.
+- ☑: https://i.dh-his.com/hdhiswork/TOLAPTRINH/issues/282
+- 📗: Zero-DDL 100% — giữ nguyên cấu trúc bảng và tham số hiện hành.
+- 📕: Build Release 8/8 DAG `0` lỗi, review độc lập chỉ-đọc `0 P0 / 0 P1`, C# probe `JValue` 3/3 PASS, secret canary `21/21` (`0/21` leak), `TD32 ToNodeJsTrinhKyRequest` `0` fail, E2E thực địa `PKĐK Phương Nam (50.88:5441, EMR_KY_THEO_QUY_TRINH=false)` & `PKĐK Nam Phương (50.88:5000, EMR_KY_THEO_QUY_TRINH=true)` (`26/26` ảnh S3 `0% PII`, `HTTP 200`):
+  - **Đợt vá 6 lỗi (`F0`–`F3`, sau khi vá `c241ada07`):**
+    - **[F0] Board 4 panel kiểm chứng 6 lỗi thật (PKNP `:5000` & PKPN `:5441`, 0% PII):** ![F0](https://xgtqkapnwmjscfabjeod.supabase.co/storage/v1/object/public/votranh415/issues/issue-282/202612272240-542_pr848_fixes_e2e_board_t282.png)
+    - **[F1] PKNP `:5000` Toa TT05 (BS `175`, hết crash `JValue`, 1 popup):** ![F1](https://xgtqkapnwmjscfabjeod.supabase.co/storage/v1/object/public/votranh415/issues/issue-282/202612272240-535_capture_np282-v2_1798410460370.png)
+    - **[F2] PKPN `:5441` Toa TT05 (`admin 00 NO_CTS`, 1 popup, không mượn `439`):** ![F2](https://xgtqkapnwmjscfabjeod.supabase.co/storage/v1/object/public/votranh415/issues/issue-282/202612272240-540_capture_pn282-reg3_1798411129486.png)
+    - **[F3] PKPN `:5441` Toa TT05 (BS khác `264`, chặn ký thay `439`, `TOTAL=6`):** ![F3](https://xgtqkapnwmjscfabjeod.supabase.co/storage/v1/object/public/votranh415/issues/issue-282/202612272240-541_capture_pn282-reg3_1798411194172.png)
+  - **E2E PKĐK Phương Nam (`50.88:5441`, `EMR_KY_THEO_QUY_TRINH=false`, `PN-B1`–`PN-05`):**
+    - **[PN-B1] Board 1 — Prescription `DA_KY` thật:** ![PN-B1](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-282/202612272129-529_pn282_board1_prescription_daky.png)
+    - **[PN-B2] Board 2 — Chốt chặn 3 tầng & XN:** ![PN-B2](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-282/202612272129-530_pn282_board2_guards_and_lab.png)
+    - **[PN-B3] Board 3 — BANT & CĐHA:** ![PN-B3](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-282/202612272129-531_pn282_board3_bant_and_cdha.png)
+    - **[PN-01] Capture PN-01:** ![PN-01](https://xgtqkapnwmjscfabjeod.supabase.co/storage/v1/object/public/votranh415/issues/issue-282/202612272129-517_capture_pn282-pre_1798405619442.png)
+    - **[PN-02] Capture PN-02:** ![PN-02](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-282/202612272129-523_capture_pn282-pre_1798406374886.png)
+    - **[PN-03] Capture PN-03:** ![PN-03](https://xgtqkapnwmjscfabjeod.supabase.co/storage/v1/object/public/votranh415/issues/issue-282/202612272129-526_capture_pn282-pre_1798406457934.png)
+    - **[PN-04] Capture PN-04:** ![PN-04](https://xgtqkapnwmjscfabjeod.supabase.co/storage/v1/object/public/votranh415/issues/issue-282/202612272129-525_capture_pn282-pre_1798406424192.png)
+    - **[PN-05] Capture PN-05 (Lab):** ![PN-05](https://xgtqkapnwmjscfabjeod.supabase.co/storage/v1/object/public/votranh415/issues/issue-282/202612272129-518_capture_pn282-lab_1798405762282.png)
+  - **E2E PKĐK Nam Phương (`50.88:5000`, `EMR_KY_THEO_QUY_TRINH=true`, `NP-01`–`NP-11` — phát hiện 4 lỗi gốc trước khi vá):**
+    - **[NP-01] CLS chỉ định (`admin`, trước vá `JValue`):** ![NP-01](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-tolaptrinh-282/202612272200-1224_pknp_01_cls_chidinh_admin_bug_jvalue.png)
+    - **[NP-02] CLS chỉ định (BS `258`, trước vá `JValue`):** ![NP-02](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-tolaptrinh-282/202612272200-1232_pknp_08_cls_chidinh_bs258_bug_jvalue.png)
+    - **[NP-03] Lab XN NRE cũ (`HOSO.KqXetNghiem.cs`):** ![NP-03](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-tolaptrinh-282/202612272200-1234_pknp_10_lab_xn_nre_bug_1633.png)
+    - **[NP-04] Lab XN `2026126136` số hóa (`admin`):** ![NP-04](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-tolaptrinh-282/202612272200-1235_pknp_11_lab_xn_2026126136_sohoa_admin.png)
+    - **[NP-05] CĐHA Siêu âm (BS `311`, trước vá `JValue`):** ![NP-05](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-tolaptrinh-282/202612272200-1236_pknp_12_diag_sieuam_bs311_bug_jvalue.png)
+    - **[NP-06] Toa thuốc (BS `258`, trước vá `JValue`):** ![NP-06](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-tolaptrinh-282/202612272200-1233_pknp_09_toathuoc_bs258_bug_jvalue.png)
+    - **[NP-07] Phiếu `01/KBCB` (`admin`, trước vá `JValue`):** ![NP-07](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-tolaptrinh-282/202612272200-1237_pknp_13_phieu01_kbcb_admin_bug_jvalue.png)
+    - **[NP-08] EMR BANT workspace (`admin`):** ![NP-08](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-tolaptrinh-282/202612272200-1225_pknp_02_emr_bant_workspace_admin.png)
+    - **[NP-09] `TD32` (`admin`, trước vá `JValue`):** ![NP-09](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-tolaptrinh-282/202612272201-1227_pknp_04_td32_admin_bug_jvalue.png)
+    - **[NP-10] BANT Số hóa & Giấy ra viện (đã che PII):** ![NP-10](https://xgtqkapnwmjscfabjeod.supabase.co/storage/v1/object/public/votranh415/issues/issue-tolaptrinh-282/202612272200-1238_pknp_bant_sohoa_and_giayravien_redacted.png)
+    - **[NP-11] Nhật ký `PHIEU GOP` (`admin`):** ![NP-11](https://xgtqkapnwmjscfabjeod.supabase.co/storage/v1/object/public/votranh415/issues/issue-tolaptrinh-282/202612272200-1231_pknp_07_phieugop_log_admin.png)
+  - **Vòng kiểm chứng đầu (`R1-01`–`R1-03`):**
+    - **[R1-01] Capture R1-01:** ![R1-01](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-282/202612271554-508_capture_t282-pre_1798386313169.png)
+    - **[R1-02] Capture R1-02:** ![R1-02](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-282/202612271554-509_capture_t282-pre_1798386347508.png)
+    - **[R1-03] Composed R1-03:** ![R1-03](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/issue-282/202612271554-512_composed_horizontal_1798386878989.png)
+---
+
 ## [v.3.26.1224.0]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612240-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612240-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612240-NasDHSolutions.json)</sup></sup></sub>
 - ✨: `[DH.DALCLS]`, `[DH.BLLCLS]`, `[DH.XML4750]`, `[Utilities.Executable]` Bổ sung mẫu kết quả xét nghiệm **CD-03** (`XRptPhieuXetNghiem_TT32_Design`, `xn.sudungmauchuan = 9`) hiển thị đầy đủ 10 trường thông tin mẫu và hỗ trợ ký số EMR 3 vị trí (`SIGN`, `SIGN2`, `SIGN3`); bổ sung cụm nhập liệu CD-03 (`pnlThongTinMauCD03`, control Janus đặt trong `panel1` dưới `dgLoaiXN`) trên `FrmXetNghiem` khi bật `xn.thongtinmau_morong = '1'`, kèm cặp ô `Mã NV` + `Họ tên` (hỗ trợ `Enter`/`F2` mở form DevExpress `XFrmChonNhanVienCD03` lọc nhân viên đang làm việc theo `ClsCauHinhMay.Madv` hoặc tất cả) và tự động lấy mặc định Trưởng khoa theo khoa cấu hình.
 - 🐛: Truyền `ClsBacSiTruc.Manv` vào `objSttCLS.Insert` trong `FrmDanhSach.cs:454` ngay từ lần lấy mẫu đầu (`stt == 0`); khắc phục `GetXetNghiem` chỉ trả `giolaymau` nội suy thay vì `giolaymau_thuc` (1 query `LEFT JOIN dmnhanvien`, không kéo `BYTEA`, giữ nguyên `tinhtranglaymau`/`nguoi_thuc_hien` cho `XML03`); bỏ cache `static` `sudungmauchuan`; sửa 4 lỗi nhánh `sudungmauchuan == "9"` trong `HOSO.KqXetNghiem.cs`; bổ sung null-guard `DateTime.TryParse` và giữ mặc định `optCd03Dat = true` khi `chatluongmau` rỗng/`NULL`; thêm nhánh `"9"` cho `btnKhangSinhDo`.
