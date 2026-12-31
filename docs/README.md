@@ -6,6 +6,67 @@
 
 #
 
+## [v.3.26.1231.2]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612312-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612312-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612312-NasDHSolutions.json)</sup></sup></sub>
+### Phần 1 — Hỗ trợ triển khai & hướng dẫn khách hàng
+- **Vị trí trên phần mềm (UI HIS):**
+  - **Khám bệnh (`Prescription.exe`):** `FrmKhamBenh` → Tab **Đăng ký** → radio **BANT** / **Tất cả** (danh sách chờ khám & khám 2 phòng) và tab **Bệnh án ngày (Hồ sơ EMR)**.
+  - **Ngoại trú PHCN (`Prescription.exe`):** `FrmBANTPHCN` (nhận viện) & `FrmTKBANTPHCN` (tổng kết): nút **`In không ký ▼`** (`btnInTK`, `btnTomTatBA`), nút **`Bệnh án mẫu`**.
+  - **Quản trị (`HospitalAdmin.exe`):** `XFrmOptionAdmin` → Tab **Khám bệnh** → nhóm **Bệnh án mẫu (PA 2)**.
+  - **Phiếu nghỉ ốm (`CT07` — `HosReg.Code.dll`):** `FrmNghiOm` → nút **`In & ký số DH EMR ▼`** (`btnArr.btnInan`) và màn hình cấu hình **`XFrmPrintSignConfig`** (dùng chung toàn hệ thống qua `OTH.XForms.dll`).
+- **Tầng UI — Trước vs Sau:**
+  - **Danh sách BANT:** *Trước:* trùng 2 dòng BN khi chuyển phòng hoặc có nhiều bản ghi xử trí (`1×2` fan-out). *Sau:* hiển thị đúng 1 dòng/lượt khám, giữ nguyên cờ `chuyen` (`1/0`) cho ca khám 2 phòng.
+  - **Popup menu In & Ký số (42 form / 46+ nút):** *Trước:* bấm `In & ký số DH EMR` để lại popup menu treo đè lên hộp thoại xem trước. *Sau:* popup menu đóng hoàn toàn trước khi mở hộp thoại in/ký số.
+  - **Tóm tắt & Tổng kết BANT PHCN (`FrmTKBANTPHCN`):** *Trước:* `inTongKetBANT` hardcode `pSoHoa = false` (bấm ký số vẫn mở in thường) và nút `Tóm tắt` chưa có menu hợp nhất DH-EMR. *Sau:* cả 2 tờ hành chính/tổng kết PHCN đều đi đúng luồng ký số DH-EMR; nút `Tóm tắt` (`btnTomTatBA`) có menu hợp nhất (`In & ký số DH EMR`, `In không ký`, `Xem lại các file đã ký số...`, `Cấu hình In & Ký số`).
+  - **Bệnh án mẫu (PA 2) cho PHCN:** *Trước:* chưa hỗ trợ PHCN; mô tả trong `HospitalAdmin` chưa ghi PHCN. *Sau:* `FrmBANTPHCN` (12/20 trường) & `FrmTKBANTPHCN` (20/20 trường) hiện nút **`Bệnh án mẫu`** tương thích song song cả mã danh mục cũ `mahsba = 9` và mới `mahsba = 29`; `XFrmOptionAdmin` hiển thị rõ **`Chung 20, RHM 21, YHCT 26/28, PHCN 9/29`**.
+  - **Phiếu nghỉ ốm (`FrmNghiOm` — `CT07`):** *Trước:* chưa có nút hợp nhất `Xem lại` / `Hủy ký số DH EMR`; ký 2 chữ ký (`046`, `044`) gửi lưu trùng cả 2 lượt và trùng `MaPhieu` Liên 1/Liên 2. *Sau:* gắn menu hợp nhất (mặc định **TẮT**, `0%` đổi hành vi KH cũ); Liên 1 giữ `MaPhieu = makb`, Liên 2 tách `MaPhieu = {makb}_Lien2`; hỗ trợ xem lại, hủy ký gộp 2 liên (`state = 5`), và bổ sung liên kết **`Xem hướng dẫn triển khai & sử dụng (Wiki) ↗`** trên `XFrmPrintSignConfig` (bấm được cả ở chế độ Xem).
+- **Cách bật / tắt & mặc định an toàn:**
+  - `Zero-DDL 100%` (tương thích PostgreSQL `9.4+`, không tạo/sửa bảng, cột, index hay hàm SQL).
+  - `0%` bắt buộc sửa file `.repx` đơn vị (giữ tương thích ngược `100%` với dữ liệu cũ và KH chưa bật DH-EMR / chưa bật `Bệnh án mẫu`).
+  - Mặc định `PrintSignUnified` cho `HosReg.Code.FrmNghiOm` và `Prescription.FrmTKBANTPHCN.TomTatBA` đang **TẮT** (`Enabled = false`); Quản trị bật riêng trong `XFrmPrintSignConfig` khi đơn vị sẵn sàng.
+  - **Lưu ý vận hành dịch vụ ký số:** khuyến nghị nâng cấp dịch vụ **`dh-chukyso-go >= 1.26.1229.0`** (nhánh QT10 `EMR_KY_THEO_QUY_TRINH=true`) trên server triển khai; bản vá C# này KHÔNG nâng cấp live service trên máy chủ khách hàng và giữ nguyên tương thích fallback cho server cũ.
+  - **Lưu ý mẫu in `Prescription_TomTatBANTPHCN`:** Quản trị đơn vị lưu mẫu `.repx` có marker chữ ký lần đầu trước khi ký số độc lập (đồng nhất hành vi với `Prescription_TomTatBANTChung` và `Prescription_TomTatBANTYHCT`).
+- **Bảng phiên bản đồng bộ DAG (13 repo — `TOLAPTRINH#314` / `PR #917`):**
+| Tầng | Repo / Module | Phiên bản trước | Phiên bản mới |
+| :---: | :--- | :---: | :---: |
+| DLL | `OTH` | `1.26.1230.0` | `1.26.1231.0` |
+| DLL | `OTH.XForms` | `1.26.1230.3` | `1.26.1231.0` |
+| DLL | `OTH.XForms.v.1.0` | `1.26.1230.5` | `1.26.1231.0` |
+| DLL | `XtraRPT` | `3.26.1231.0` | `3.26.1231.1` |
+| DLL | `HosPre.DataAccess` | `1.26.1231.0` | `1.26.1231.1` |
+| DLL | `HosReg.Code` | `3.26.1230.2` | `3.26.1231.0` |
+| EXE | `Prescription` | `3.26.1231.1` | `3.26.1231.2` |
+| EXE | `Register` | `3.26.1230.2` | `3.26.1231.0` |
+| EXE | `Treatment` | `4.26.1231.1` | `4.26.1231.2` |
+| EXE | `Printer` | `3.26.1231.2` | `3.26.1231.3` |
+| EXE | `Diagnose` | `3.26.1231.0` | `3.26.1231.1` |
+| EXE | `Laboratory` | `3.26.1231.0` | `3.26.1231.1` |
+| EXE | `HospitalAdmin` | `3.26.1230.5` | `3.26.1231.0` |
+- **Tài liệu hướng dẫn (Wiki):** https://i.dh-his.com/dh-assets/dh-huong-dan
+---
+### Phần 2 — Chi tiết thay đổi (Tầng Code, Phạm vi ảnh hưởng / Blast Radius & Kiểm chứng)
+- **Tầng Code & phạm vi ảnh hưởng (blast radius):**
+  - `[A]` **`HosPre.DataAccess`** (`DmBenhNhanAdapter.GetDSBenhNhan`, `GetDSBenhNhanCC`, `BNNoiTruAdapter.InsBANgoaiTru`): bỏ join `NV × TT` gây fan-out `1×2`, thay cờ `chuyen` bằng `EXISTS` 1:1 trên `current.chuyenphong`, đổi lọc ngày sang khoảng SARGable `>= :ngay_tu AND < :ngay_den` kèm neo index `KB.thangkt`/`KB.namkt` (nhánh không phải `p48h`), gỡ 2 `LEFT JOIN` chết; bổ sung kiểm tra idempotency `bnnoitru` và cập nhật `current.khambenh.maxt = '07'` trong cùng transaction có phạm vi `WHERE madv = :madv AND maphong = :maphong AND COALESCE(maba, '') = '' AND xoa = 0` (bảo toàn 100% quy tắc `TOLAPTRINH#299` / `PR #879`). Đồng bộ state `maxt` tại `Prescription/Forms/FrmKhamBenh.EmrBantTab.cs` & `UcEmrBantWorkspace.CoBenhAnHienTai`. **Blast radius:** chỉ ảnh hưởng truy vấn danh sách BN khám bệnh / cấp cứu và thao tác lập BANT.
+  - `[B]` **`XtraRPT`** (`UnifiedPrintSignButtonHelper.DispatchMenuActionDeferred`), **`OTH`** (`ReportSignPresetCatalog.cs`), **`Prescription`** (`FrmTKBANTPHCN.cs`): trì hoãn callback popup menu qua `BeginInvoke` (có kiểm `IsDisposed`/`IsHandleCreated`, cờ chống re-entrancy `_isDispatchingMenuAction`, không dùng `Application.DoEvents()`) cho cả 3 nhánh menu (`UIContextMenu`, `DXPopupMenu`, `ContextMenuStrip`) — **blast radius:** khắc phục triệt để treo popup cho `42` form / `46+` nút toàn hệ thống. Sửa `inTongKetBANT(bool pSoHoa)` truyền đúng `pSoHoa` cho cả 2 tờ PHCN; bổ sung `InitUnifiedPrintSignTomTatBA`, `manv_bacsi` fallback, `ApDungCheckboxTomTatBenhAn`, `DHEmrContext` (`BA_NGOAITRU_PHCN`, `MaPhieu = "TOM_TAT"`) và preset `Prescription_TomTatBANTPHCN`.
+  - `[C]` **`Prescription`** (`FrmBANTPHCN.cs`, `FrmBANTPHCN.BantMau.cs`, `FrmTKBANTPHCN.cs`, `FrmTKBANTPHCN.BantMau.cs`, `BantMauFieldRegistry.cs`, `BantMauRepository.cs`, `BantMauReportPreviewHelper.cs`, `FrmBantMauPicker.cs`, `FrmBantMauDesigner.cs`, `Prescription.csproj`) & **`OTH.XForms.v.1.0`** (`XFrmOptionAdmin.cs`): mở rộng 20 trường mẫu PHCN, xem trước 2 tờ `xtraPHCN_PhanChung` & `xtraPHCN_TongKetBA` (`0% PII` placeholder), dùng `DmHsbaResolver.IsBantMaHsbaPHCN` / `GetBantEquivalentMaHsba` (không hardcode `"29"`), cập nhật mô tả `grpBantMau`. **Blast radius:** chỉ kích hoạt khi Admin bật `khambenh_option.BantMauEnable = true`.
+  - `[D]` **`XtraRPT`** (`ClsXtraRPT.chukyso.cs`, `ClsXtraRPT.void.baseCreateRptIn.cs`), **`HosReg.Code`** (`FrmNghiOm.cs`), **`OTH.XForms`** (`XFrmPrintSignConfig.cs`):
+    - **Kiểm định nguyên tắc 3 tầng DH-EMR:** tuân thủ 100% — form C# truyền đủ `DHEmrContext` / `MaNvTrinhKy` / `NguoiThaoTac`; `XtraRPT` không tự khóa tài khoản/người ký theo thứ tự, không lọc `dmcts` mới, không gửi `manv_dang_nhap=""`, không chạm `kyso/api.go`; quyền ký do Go/NodeJS quyết định qua `EMR_KY_THEO_QUY_TRINH`.
+    - **Blast radius `[D.1]` (`GoiKySoPdf` + nhánh fallback `ClsXtraRPT.chukyso.cs`):** tính `remainingSteps` thực tế sau probe và bổ sung tham số `autoSkipIntermediateSave` để gửi `isSaveFile = false` cho bước trung gian `0..N-2` và `isSaveFile = true` cho bước cuối `N-1` (vá lỗi trước đây `GoiKySoPdf` bỏ qua `laBuocCuoi` khi `KyTrungGianKhongLuuFile = false`). Giữ nguyên `100%` JSON payload cho phiếu 1 chữ ký, phiếu không có `EmrContext.IdHoSo` (BAĐT), trường hợp caller chủ động truyền `KySoOption.IsSaveFile`, và nhánh QT10 trên server mới. Nếu bước giữa lỗi (`step 1` throw), bước 0 không để lại file mồ côi trên server.
+    - **`FrmNghiOm` (`CT07`):** tách helper `BuildNghiOmEmrContext(bool isLien2)` (Liên 1 = `makb`, Liên 2 = `{makb}_Lien2`, đúng `LoaiHoSoKcb`/`MaBa`), gắn `UnifiedPrintSignButtonHelper` (`FunctionKey = "HosReg.Code.FrmNghiOm"`), Preview Liên 1 rồi Liên 2 (`SkipAdminDesignPrompt = true`), `HuyKySoDhEmrNghiOm` idempotent qua `XMsgBox.Ques` + `MarkCancelledState` (`state = 5`), và bỏ các lệnh `CreateXtrRpt` thừa với `htPara` rỗng. Sửa null-check `option` trước `option.SkipAdminDesignPrompt` trong `ClsXtraRPT.void.baseCreateRptIn.cs`.
+    - **`XFrmPrintSignConfig`:** gắn hyperlink `lnkHuongDanPrintSignWiki` trỏ tới `https://i.dh-his.com/dh-assets/dh-huong-dan` (`UseMnemonic = false`, `try/catch` + `XMsgBox.Warn`).
+- ☑: https://i.dh-his.com/hdhiswork/TOLAPTRINH/issues/314
+- 📗: `Zero-DDL 100%` (PostgreSQL `9.4+`) · `0%` bắt buộc sửa `.repx` · dùng `XMsg` / `XMsgBox` chuẩn hệ thống · không chạm `FrmCauHinhMay.cs` · không thêm biến môi trường ngoài `EMR_KY_THEO_QUY_TRINH`.
+- 📕: Đã review độc lập chỉ-đọc (vá sạch 2 P0 + 8 P1 + 1 P0 bổ sung tại `GoiKySoPdf` và 1 lỗi z-order kiểm định E2E) · MSBuild Release `0` lỗi toàn DAG · Unit tests `15/15 PASS` · Benchmark đa DB (`77154`, `96148`, `96152`, `92007`) `EXACT MATCH`, nhanh hơn `1.8×–7.8×`, giảm buffers `3×–27×` (ca fan-out `1×2` giảm từ `2 → 1` dòng) · Test giao dịch khám 2 phòng `PASS` · 10 ảnh E2E WinForms `0% PII` (`HTTP 200`):
+![Radio BANT trên FrmKhamBenh hết trùng 2 dòng](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/tolaptrinh-314/202612302113-779_capture_agent-frmmain-9aud_1798664350067.png)
+![Danh sách Tất cả trên FrmKhamBenh sạch 0 PII](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/tolaptrinh-314/202612302113-780_capture_agent-frmmain-9aud_1798664356861.png)
+![Kịch bản khám 2 phòng giữ chính xác cờ chuyển phòng](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/tolaptrinh-314/202612302113-781_capture_agent-frmmain-9aud_1798664480013.png)
+![FrmTKBANTPHCN mở từ mã danh mục 9 hiện đủ nút ký số và Bệnh án mẫu](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/tolaptrinh-314/202612302113-783_capture_agent-frmmain-9aud_1798664616360.png)
+![Menu hợp nhất DH-EMR trên nút Tóm tắt FrmTKBANTPHCN](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/tolaptrinh-314/202612302113-784_capture_agent-frmmain-9aud_1798664654880.png)
+![Popup menu đóng hoàn toàn sau khi bấm In và ký số DH EMR](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/tolaptrinh-314/202612302113-785_capture_agent-frmmain-9aud_1798664676231.png)
+![FrmBantMauPicker cho PHCN mã 9 xem trước 2 tờ không chứa PII](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/tolaptrinh-314/202612302113-787_capture_agent-frmmain-kqh7_1798664838873.png)
+![FrmNghiOm CT07 tích hợp nút hợp nhất In và ký số DH EMR](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/tolaptrinh-314/202612302113-788_capture_agent-frmmain-kqh7_1798664866106.png)
+![HospitalAdmin Tab Khám bệnh liệt kê phạm vi Chung 20 RHM 21 YHCT 26 28 PHCN 9 29](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/tolaptrinh-314/202612302113-790_capture_agent-frmmain-pm8t_1798665055396.png)
+![XFrmPrintSignConfig hiển thị liên kết Wiki hướng dẫn triển khai](https://toaphtkusnojnfctgvnz.supabase.co/storage/v1/object/public/ohau27.08/issues/tolaptrinh-314/202612302113-791_capture_agent-frmmain-qtjh_1798665176550.png)
+
 ## [v.3.26.1231.0]() <sub><sup><sup>[⬇️OneDrive](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612310-OneDrive.json) [⬇️GoogleStorage](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612310-GoogleStorage.json) [⬇️NasDHSolutions](https://code-dh-hospital.github.io/directTo/?&redirect_url=https%3A%2F%2Fo-dh-007-default-rtdb.asia-southeast1.firebasedatabase.app%2FdirectTo%2FDHLaboratoryexe%2F32612310-NasDHSolutions.json)</sup></sup></sub>
 
 ### Phần 1 — Hỗ trợ triển khai & hướng dẫn khách hàng (Item #391 · PA 1 · PR #915)
